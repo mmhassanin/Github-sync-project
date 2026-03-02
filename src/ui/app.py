@@ -33,6 +33,7 @@ class App(ctk.CTk):
         self.git_manager = None
         self.watcher = None
         self.update_pending = False
+        self._unpushed_notification_sent = False
         
         try:
             self.profile_manager = ProfileManager()
@@ -220,6 +221,7 @@ class App(ctk.CTk):
         
         self.intro_label.grid_remove()
         self.active_profile = profile
+        self._unpushed_notification_sent = False
         self.dashboard_title.configure(text=profile["name"])
         
         # Hydrate info elements
@@ -282,6 +284,19 @@ class App(ctk.CTk):
             if has_changes:
                 self.status_label.configure(text="Status: Uncommitted changes detected!", text_color="orange")
                 self.update_btn.grid()
+                
+                # Ensure the tray icon exists and we haven't already sent a notification for this batch of changes
+                if hasattr(self, 'tray_icon') and self.tray_icon is not None:
+                    if not getattr(self, '_unpushed_notification_sent', False):
+                        profile_name = self.active_profile.get('name', 'Project') if hasattr(self, 'active_profile') and self.active_profile else 'Project'
+                        try:
+                            self.tray_icon.notify(
+                                "New local changes detected. Ready to commit and push.",
+                                title=f"GitHub Sync: {profile_name}"
+                            )
+                            self._unpushed_notification_sent = True
+                        except Exception as e:
+                            print(f"Notification failed: {e}")
             else:
                 self.status_label.configure(text="Status: Up-to-date", text_color="#10B981") # Emerald Check
                 self.update_btn.grid_remove()
@@ -311,6 +326,7 @@ class App(ctk.CTk):
         if success:
             self.status_label.configure(text=f"Status: {msg}", text_color="#10B981")
             self.update_btn.grid_remove()
+            self._unpushed_notification_sent = False
         else:
             self.status_label.configure(text=f"Error: {msg}", text_color="red")
             self.update_btn.grid() # Allow retry
