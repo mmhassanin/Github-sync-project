@@ -1,0 +1,10 @@
+customtkinter
+watchdog
+GitPython
+psutil
+pywin32
+pymongo
+cryptography
+requests
+pystray
+Pillow
