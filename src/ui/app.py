@@ -15,6 +15,7 @@ from src.core.watcher import FolderWatcher
 from src.ui.dialogs import CommitDialog, ProfileDialog, SettingsDialog
 from src.utils.github_api import create_github_repo, delete_github_repo
 import tkinter.messagebox as messagebox
+import tkinter.filedialog as filedialog
 
 # Global theme configuration
 ctk.set_appearance_mode("dark")
@@ -117,6 +118,9 @@ class App(ctk.CTk):
         
         self.open_local_btn = ctk.CTkButton(self.info_frame, text="📁 Open Folder", width=120, height=26, fg_color="#4f46e5", hover_color="#4338ca")
         self.open_local_btn.grid(row=0, column=3, padx=(10, 0), sticky="w")
+        
+        self.edit_local_btn = ctk.CTkButton(self.info_frame, text="✏️ Change Folder", width=120, height=26, fg_color="#4f46e5", hover_color="#4338ca")
+        self.edit_local_btn.grid(row=0, column=4, padx=(10, 0), sticky="w")
         
         # Remote URL Row
         ctk.CTkLabel(self.info_frame, text="Remote Origin:", font=ctk.CTkFont(size=14, weight="bold")).grid(row=1, column=0, sticky="w", pady=(10, 2))
@@ -233,6 +237,8 @@ class App(ctk.CTk):
         
         self.open_local_btn.configure(command=lambda p=profile['local_folder']: self.open_local_folder(p))
         self.open_remote_btn.configure(command=lambda p=profile['github_repo']: self.open_remote_url(p))
+        
+        self.edit_local_btn.configure(command=self.change_local_directory)
         
         # Show structured info UI
         self.info_frame.grid()
@@ -383,6 +389,19 @@ class App(ctk.CTk):
         self.clipboard_append(text_to_copy)
         self.status_label.configure(text="Copied to clipboard!", text_color="#10B981") # Green feedback
         
+    def change_local_directory(self):
+        """Allows the user to change the linked local folder for the active profile dynamically."""
+        if not self.active_profile: return
+        
+        new_dir = filedialog.askdirectory(title="Select New Local Folder")
+        if new_dir and new_dir != self.active_profile.get("local_folder"):
+            try:
+                self.profile_manager.update_profile(self.active_profile["id"], local_folder=new_dir)
+                self.select_profile(self.active_profile["id"])
+                self.status_label.configure(text="Local directory updated successfully!", text_color="#10B981")
+            except Exception as e:
+                self.status_label.configure(text=f"Error updating directory: {str(e)}", text_color="red")
+                
     def open_local_folder(self, path):
         """Dispatches an operating system call to open the native file explorer."""
         if os.path.exists(path):
